@@ -374,7 +374,12 @@ if (isDirectRun) {
   const port = Number(process.env.PORT || 3000);
   const host = process.env.HOST || '127.0.0.1';
   const isDev = process.argv.includes('--watch') || process.env.NODE_ENV === 'development';
-  const { server } = await createAppServer({ isDev });
+  // Vercel serves `public/` assets from its CDN and does not need them loaded
+  // into the Node server process. The static file map is used for local hosting.
+  const { server } = await createAppServer({
+    isDev,
+    serveStatic: process.env.VERCEL !== '1'
+  });
   server.listen(port, host, () => {
     console.log(`Apex.InstaDownloader listening on http://${host}:${port}`);
   });
