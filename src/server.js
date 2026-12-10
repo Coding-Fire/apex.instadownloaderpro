@@ -370,17 +370,23 @@ export async function createAppServer({ cacheTtlMs = 10 * 60 * 1000, isDev = fal
 }
 
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isVercel = process.env.VERCEL === '1';
+let appServer = null;
+
+if (isVercel || isDirectRun) {
+  const isDev = process.argv.includes('--watch') || process.env.NODE_ENV === 'development';
+  // Vercel serves `public/` assets from its CDN; local hosting serves them here.
+  const { server } = await createAppServer({ isDev, serveStatic: !isVercel });
+  appServer = server;
+}
+
+// Vercel's Node server runtime requires the HTTP server as the default export.
+export default appServer;
+
 if (isDirectRun) {
   const port = Number(process.env.PORT || 3000);
   const host = process.env.HOST || '127.0.0.1';
-  const isDev = process.argv.includes('--watch') || process.env.NODE_ENV === 'development';
-  // Vercel serves `public/` assets from its CDN and does not need them loaded
-  // into the Node server process. The static file map is used for local hosting.
-  const { server } = await createAppServer({
-    isDev,
-    serveStatic: process.env.VERCEL !== '1'
-  });
-  server.listen(port, host, () => {
+  appServer.listen(port, host, () => {
     console.log(`Apex.InstaDownloader listening on http://${host}:${port}`);
   });
 }
