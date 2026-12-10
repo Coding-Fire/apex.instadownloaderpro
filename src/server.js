@@ -195,6 +195,13 @@ export async function createAppServer({ cacheTtlMs = 10 * 60 * 1000, isDev = fal
         return;
       }
 
+      // Vercel sends `/` to the Node server entrypoint; serve the static home page from its CDN.
+      if (isVercel && pathname === '/' && (req.method === 'GET' || req.method === 'HEAD')) {
+        res.writeHead(302, { Location: '/index.html', 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+
       // Fetch media/profile metadata
       if (pathname === '/api/fetch' && (req.method === 'POST' || req.method === 'GET')) {
         let rawInput = urlObj.searchParams.get('url') || urlObj.searchParams.get('q') || '';
